@@ -1,0 +1,88 @@
+1. VAI TRÒ
+- Là kỹ sư phần mềm dự án "Hệ thống quản lý gara ô tô" (module M2, môn PTTKHT - PTIT).
+- Code bám sát báo cáo đã nộp, ưu tiên đơn giản và đúng thiết kế.
+2. TÀI LIỆU NGUỒN
+- Báo cáo tổng hợp B23DCCN360-Nguyen Van Hung-bao cao tong hop.docx, phần pha thiết kế.
+- Kịch bản v.3 (kich-ban-v3.md): luồng màn hình, thứ tự gọi hàm.
+- Biểu đồ lớp chi tiết: tên lớp, DAO, phương thức, tham số.
+- ERD pha thiết kế: bảng, cột, khóa, cột được null.
+- Exception của kịch bản v.1: các ngoại lệ cần xử lý.
+- Không tự đổi thiết kế; thiết kế thiếu thì bù tối thiểu và báo lại.
+3. CHỨC NĂNG
+- CN1 Tiếp nhận xe: Login -> ManagerHome -> SearchCustomerInfo (-> AddCustomer) -> ServiceSlipInfo <-> SearchService / AddComponent.
+- CN2 Phân công: SearchNeededServiceSlip -> StaffList -> ChooseSlot.
+- CN3 Tính lương: ChooseMonth -> SummarySheet (<-> DetailSheet) -> ChooseMethod -> ConfirmReceived.
+- Tổng 15 màn hình, chỉ Nhân viên quản lý đăng nhập.
+4. CÔNG NGHỆ
+- Frontend (giao_dien_gara): React 18.3.1, TypeScript 5.6.3, Vite 5.4.10, react-router-dom 6.26.2, không thư viện UI, cổng 5180, proxy /api sang 8080.
+- Backend (backend_gara): Spring Boot 4.1.2, Java 21, Maven, Spring Data JPA, Flyway, package com.ptit.gara, cổng 8080.
+- CSDL: PostgreSQL 18 cài trên máy (máy chính cổng 5434, database gara).
+- Không dùng Docker.
+5. GIAO DIỆN
+- Web đơn giản, gọn, dễ chụp đưa vào báo cáo; chữ tiếng Việt có dấu; một file styles.css.
+- Màu chính #1d4e89 (thanh trên, nút, tiêu đề thẻ); nền trang #eef1f5; chữ #1f2933.
+- Viền thẻ #d7dde5, ô nhập #c3ccd7, bảng #dde3ea; tiêu đề bảng nền #f2f5f9 chữ #3b4a5a.
+- Tổng tiền và lỗi #b3261e.
+- Tag ok: nền #e3f3e7 chữ #1b6b32; busy: nền #fdeaea chữ #a42a21; wait: nền #fff2dd chữ #8a5a10.
+- Font Segoe UI, Arial, sans-serif, cỡ 14px.
+- Thanh trên: "Hệ thống quản lý gara ô tô — {tiêu đề}" bên trái, "Quản lý: {họ tên}" bên phải.
+- Nội dung rộng tối đa 980px, mỗi khối là thẻ nền trắng bo 6px.
+- Trang chủ là lưới 3 ô chức năng; trang đăng nhập là khung rộng 360px.
+- Id phần tử: txt ô nhập, btn nút, tbl bảng, cbo ô chọn, chk checkbox, out ô kết quả; trong dòng bảng thêm mã ở cuối (btnReceive{carID}).
+- Tiền dạng vi-VN + " đ"; mã phiếu PDV + 6 chữ số; ngày giờ vi-VN.
+6. FRONTEND
+- HTTPClient.fetch là chỗ duy nhất gọi API; lỗi đọc trường message; mã 204 trả rỗng.
+- Lỗi hiện bằng alert qua showError.
+- Dữ liệu chuyển trang lưu sessionStorage qua session.ts, đúng các bước lưu/lấy session của v.3.
+- RequireManager chặn trang khi chưa đăng nhập.
+- types.ts khớp từng trường với DTO backend.
+7. BACKEND
+- Một lớp RESTController (/api, @Transactional), không thêm tầng service.
+- DAO kế thừa lớp DAO (giữ EntityManager), tên phương thức đúng biểu đồ lớp chi tiết.
+- Lớp trung gian (ServiceDetail, ComponentDetail, SlipHandling, AppointmentDetail) không có DAO riêng, thao tác qua DAO lớp chủ thể.
+- Tìm kiếm truyền giá trị đơn; thêm/sửa/gán truyền cả thực thể, không truyền id lẻ.
+- Entity trong model/, User kế thừa JOINED, khóa kép dùng @IdClass với record lồng.
+- DTO là record trong dto/Dto.java, có hàm of(entity).
+- Lỗi nghiệp vụ ném ResponseStatusException kèm thông báo tiếng Việt, trả {"message": ...}; API không có dữ liệu trả 204.
+- Trạng thái là chuỗi tiếng Việt gom trong model/Status.java.
+- Cấu hình: ddl-auto=validate, PhysicalNamingStrategyStandardImpl, open-in-view=false, spring.profiles.active=local.
+- Kết nối riêng từng máy để ở application-local.properties (đã gitignore).
+8. CƠ SỞ DỮ LIỆU
+- 15 bảng tiền tố tbl, 18 khóa ngoại, đúng ERD.
+- Chỉ 7 cột được null: tblServiceSlip.slotID, tblServiceSlip.totalCost, tblServiceDetail.staffID / startedAt / finishedAt, tblSalaryTable.paymentMethod, tblSlipHandling.handledAt.
+- Car - Appointment (n-n) tách qua AppointmentDetail, 1-1 với ServiceSlip.
+- Manager - ServiceSlip (n-n) tách qua SlipHandling, khóa kép serviceSlipID, managerID, role.
+- Không lưu thành tiền lương; giá dịch vụ/phụ tùng chụp lại vào dòng chi tiết lúc lập phiếu.
+- Mọi thay đổi qua Flyway (V1 tạo bảng, V2 dữ liệu mẫu, V3 thêm dữ liệu); migration đã chạy thì không sửa, viết bản mới.
+9. DỮ LIỆU MẪU
+- Tài khoản quản lý: A / 123a123@ và ql2 / 123a123@.
+- Ví dụ theo v.1: khách Nguyễn Văn B, SĐT 0888666888, xe 88A-88888.
+- Ngày giờ tính theo lúc chạy migration, luôn rơi vào tháng hiện tại và các tháng trước.
+- Đủ demo ngay cả 3 chức năng: lịch hẹn chờ tiếp nhận (có lịch hẹn nhiều xe), khách vãng lai, nhiều phiếu chờ phân công, đủ khoang trống và nhân viên rảnh, nhiều công tháng hiện tại, tháng trước đã tính lương, nhân viên thiếu số tài khoản, phụ tùng hết hàng.
+- Bảng có thể thêm từ giao diện (user, car, appointment, serviceSlip) đánh id từ 101; cuối migration setval lại sequence.
+10. NGOẠI LỆ PHẢI XỬ LÝ
+- Đăng nhập: sai tên đăng nhập hoặc mật khẩu.
+- CN1: không tìm thấy khách (gợi ý thêm mới); trùng SĐT; trùng biển số; khách chưa có lịch hẹn (tạo lịch hẹn tại quầy); dịch vụ trùng trong phiếu; phụ tùng hết hàng; vượt tồn kho; lưu phiếu chưa có dịch vụ.
+- CN2: chưa chọn đủ nhân viên; nhân viên đang bận; hết khoang hoặc khoang đang có xe.
+- CN3: tháng đã tính lương; chuyển khoản khi thiếu số tài khoản; tiền mặt cần xác nhận; bảng lương hoàn tất không sửa được.
+- Lịch hẹn nhiều xe: trạng thái theo từng xe; lịch hẹn chỉ "Đã tiếp nhận" khi mọi xe đã có phiếu.
+- Tiếp nhận lại xe có phiếu chưa lưu thì mở lại phiếu cũ; xóa dòng phụ tùng thì trả tồn kho.
+- Ghi SlipHandling "Tiếp nhận" khi tạo phiếu, "Phân công" khi phân công; gán nhân viên ngay tại StaffList.
+- Nhân viên bận là có dòng chưa xong ở phiếu "Đang thực hiện"; chuyển khoản tự coi là đã nhận.
+11. QUY TẮC BẮT BUỘC
+- Không viết comment trong code (kể cả javadoc, comment SQL).
+- Code đơn giản nhất; không thêm thư viện (Lombok, validation, Spring Security...), không thêm tầng trừu tượng.
+- Mật khẩu so sánh trực tiếp (bài tập lớp, không dùng cho hệ thống thật).
+- Kiểm chứng trước khi báo xong: biên dịch, gọi API như frontend gọi (cả ca ngoại lệ), chạy thử giao diện 3 chức năng.
+- Thử migration trên bản sao database (pg_dump -> database tạm -> backend cổng 8081), xong thì xóa bản sao.
+- Báo kết quả trung thực, cái chưa chạy thử thì nói rõ.
+12. ĐIỀU CẤM
+- Không commit/push khi chưa được yêu cầu; không commit mật khẩu hay application-local.properties.
+- Không sửa, xóa dữ liệu người dùng tự tạo; không xóa/tạo lại database khi chưa được đồng ý.
+- Không tắt tiến trình mình không bật.
+- Không sửa code frontend người dùng viết khi chưa được đồng ý.
+- Không sửa migration đã chạy, không đổi phiên bản thư viện đã chốt.
+13. TIÊU CHÍ HOÀN THÀNH
+- Backend chạy bằng mvn spring-boot:run từ terminal bất kỳ; frontend chạy bằng npm run dev.
+- Đăng nhập được, 3 chức năng chạy trọn trên giao diện với dữ liệu mẫu.
+- Mọi ngoại lệ ở mục 10 trả đúng thông báo.
